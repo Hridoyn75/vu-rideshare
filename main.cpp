@@ -185,7 +185,107 @@ void iHaveABike() {
          << " (" << mins << " mins)\n";
 }
 
-void iNeedARide() {}
+void iNeedARide() {
+    cout << "\n--- I NEED A RIDE ---\n";
+    string riderName = readText("Enter Your Name: ");
+
+    showLocations();
+    int pickup = readInt("Enter Pickup Location ID: ");
+    int dropoff = readInt("Enter Destination Location ID: ");
+    if (!isValidLocation(pickup) || !isValidLocation(dropoff) || pickup == dropoff) {
+        cout << "Invalid location.\n";
+        return;
+    }
+
+    string wantedTime = readText("Enter Preferred Time (HH:MM, e.g. 08:50): ");
+    int riderMin = toMinutes(wantedTime);
+    if (riderMin == -1) {
+        cout << "Invalid time format.\n";
+        return;
+    }
+
+    vector<int> riderPath;
+    double riderDist = dijkstra(pickup, dropoff, riderPath);
+    if (riderDist < 0) {
+        cout << "No route found.\n";
+        return;
+    }
+
+    int fare = (int)round(riderDist * FARE_PER_KM);
+    int rideMins = (int)round(riderDist * MINS_PER_KM);
+
+    cout << "\nYour Trip: ";
+    printRoute(riderPath, riderDist);
+    cout << "\nEstimated Fare: " << fare << " BDT | Est. Ride Time: " << rideMins << " mins\n";
+    cout << "--------------------------------------------------------------------------\n";
+
+    vector<int> matchedIds;
+    for (int i = 0; i < (int)trips.size(); i++) {
+        if (!trips[i].available) continue;
+
+        int bikerMin = toMinutes(trips[i].departTime);
+        if (bikerMin == -1 || abs(bikerMin - riderMin) > TIME_WINDOW) continue;
+
+        vector<int> bikerPath;
+        double bikerDist = dijkstra(trips[i].startId, trips[i].destId, bikerPath);
+
+        vector<int> p1;
+        double distToPickup = (trips[i].startId == pickup) ? 0.0 : dijkstra(trips[i].startId, pickup, p1);
+        if (distToPickup < 0) continue;
+
+        bool direct = isOnRoute(bikerPath, pickup, dropoff);
+        double detour = 0.0;
+        if (!direct) {
+            vector<int> p2;
+            double d2 = dijkstra(dropoff, trips[i].destId, p2);
+            if (d2 < 0) continue;
+            detour = (distToPickup + riderDist + d2) - bikerDist;
+            if (detour > MAX_DETOUR) continue;
+        }
+
+        matchedIds.push_back(trips[i].id);
+        int pickupMin = bikerMin + (int)round(distToPickup * MINS_PER_KM);
+        int arrivalMin = pickupMin + rideMins;
+
+        cout << "Trip #" << trips[i].id << " | " << trips[i].bikerName << " (" << trips[i].bikeModel << ")\n";
+        cout << "  Phone: " << trips[i].phone << " | Fare: " << fare << " BDT\n";
+        cout << "  Est. Pickup: " << toTimeStr(pickupMin) << " | Est. Arrival: " << toTimeStr(arrivalMin) << "\n";
+        cout << "  Match: " << (direct ? "[ON ROUTE - 0.0 km detour]" : "[Small Detour]") << "\n";
+        cout << "  Biker Route: ";
+        printRoute(bikerPath, bikerDist);
+        cout << "\n";
+    }
+    cout << "--------------------------------------------------------------------------\n";
+
+    if (matchedIds.empty()) {
+        cout << "No matching bikers found around " << wantedTime << ".\n";
+        return;
+    }
+
+    int pickId = readInt("Enter Trip ID to book (0 to cancel): ");
+    if (pickId == 0) return;
+
+    for (int i = 0; i < (int)trips.size(); i++) {
+        if (trips[i].id == pickId && trips[i].available) {
+            RideBooking b;
+            b.id = bookings.size() + 1;
+            b.tripId = pickId;
+            b.riderName = riderName;
+            b.pickupId = pickup;
+            b.dropoffId = dropoff;
+            b.wantedTime = wantedTime;
+            b.distKm = riderDist;
+            b.fareBdt = fare;
+            b.status = "Confirmed";
+            bookings.push_back(b);
+
+            trips[i].available = false;
+            cout << "Booked with " << trips[i].bikerName << "! Fare: " << fare << " BDT.\n";
+            return;
+        }
+    }
+    cout << "Invalid Trip ID.\n";
+}
 
 void viewTrips() {
     cout << "\n---------------------------------------------------------------------------------------------\n";
