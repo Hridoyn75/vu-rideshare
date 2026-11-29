@@ -48,10 +48,38 @@ vector<pair<int, double>> graph[MAX_LOC];
 vector<BikeTrip> trips;
 vector<RideBooking> bookings;
 
-bool isValidLocation(int) { return false; }
-string getLocationName(int) { return "Unknown"; }
-void addRoad(int, int, double) {}
-void showLocations() {}
+bool isValidLocation(int id) {
+    for (int i = 0; i < (int)locations.size(); i++) {
+        if (locations[i].id == id) {
+            return true;
+        }
+    }
+    return false;
+}
+
+string getLocationName(int id) {
+    for (int i = 0; i < (int)locations.size(); i++) {
+        if (locations[i].id == id) {
+            return locations[i].name;
+        }
+    }
+    return "Unknown";
+}
+
+void addRoad(int u, int v, double dist) {
+    graph[u].push_back(make_pair(v, dist));
+    graph[v].push_back(make_pair(u, dist));
+}
+
+void showLocations() {
+    cout << "\n---------------------------------------------\n";
+    cout << left << setw(6) << "ID" << "Rajshahi Location\n";
+    cout << "---------------------------------------------\n";
+    for (int i = 0; i < (int)locations.size(); i++) {
+        cout << left << setw(6) << locations[i].id << locations[i].name << "\n";
+    }
+    cout << "---------------------------------------------\n";
+}
 
 double dijkstra(int, int, vector<int>&) { return -1.0; }
 bool isOnRoute(vector<int>, int, int) { return false; }
@@ -65,9 +93,71 @@ void iHaveABike() {}
 
 void iNeedARide() {}
 
-void viewTrips() {}
-void viewBookings() {}
-void loadData() {}
+void viewTrips() {
+    cout << "\n---------------------------------------------------------------------------------------------\n";
+    cout << left << setw(4) << "ID" << setw(16) << "Biker" << setw(16) << "Bike"
+         << setw(22) << "From" << setw(22) << "To" << setw(7) << "Time" << "Seat\n";
+    cout << "---------------------------------------------------------------------------------------------\n";
+    for (int i = 0; i < (int)trips.size(); i++) {
+        cout << left << setw(4) << trips[i].id
+             << setw(16) << trips[i].bikerName.substr(0, 14)
+             << setw(16) << trips[i].bikeModel.substr(0, 14)
+             << setw(22) << getLocationName(trips[i].startId).substr(0, 20)
+             << setw(22) << getLocationName(trips[i].destId).substr(0, 20)
+             << setw(7) << trips[i].departTime
+             << (trips[i].available ? "Available" : "Booked") << "\n";
+    }
+}
+
+void viewBookings() {
+    cout << "\n---------------------------------------------------------------------------------------------\n";
+    cout << left << setw(4) << "ID" << setw(14) << "Passenger" << setw(16) << "Pickup"
+         << setw(22) << "Drop-off" << setw(7) << "Time" << setw(8) << "Fare" << "Status\n";
+    cout << "---------------------------------------------------------------------------------------------\n";
+    for (int i = 0; i < (int)bookings.size(); i++) {
+        cout << left << setw(4) << bookings[i].id
+             << setw(14) << bookings[i].riderName.substr(0, 12)
+             << setw(16) << getLocationName(bookings[i].pickupId).substr(0, 14)
+             << setw(22) << getLocationName(bookings[i].dropoffId).substr(0, 20)
+             << setw(7) << bookings[i].wantedTime
+             << setw(8) << (to_string(bookings[i].fareBdt) + "Tk")
+             << bookings[i].status << "\n";
+    }
+}
+
+void loadData() {
+    locations = {
+        {1, "Court Station"}, {2, "C&B More"}, {3, "Laxmipur"}, {4, "Bornali"},
+        {5, "Saheb Bazar"}, {6, "Railgate"}, {7, "Railway Station"}, {8, "Bhadra"},
+        {9, "Talaimari"}, {10, "Kazla"}, {11, "Meherchondi"}, {12, "Aam Chottor"},
+        {13, "Biman Chottor"}, {14, "Varendra University"}
+    };
+
+    struct Road { int u, v; double dist; };
+    Road roads[] = {
+        {1, 2, 1.8}, {1, 3, 2.2}, {2, 3, 1.2}, {2, 5, 2.2}, {3, 4, 1.6},
+        {3, 5, 3.2}, {4, 6, 1.3}, {5, 6, 2.2}, {5, 9, 4.0}, {6, 7, 1.5},
+        {6, 12, 3.8}, {7, 8, 2.0}, {8, 9, 1.8}, {8, 11, 2.8}, {8, 12, 3.8},
+        {8, 14, 4.2}, {9, 10, 1.2}, {10, 11, 1.8}, {11, 14, 2.5}, {12, 13, 2.8},
+        {13, 14, 5.2}
+    };
+    for (int i = 0; i < (int)(sizeof(roads) / sizeof(roads[0])); i++) {
+        addRoad(roads[i].u, roads[i].v, roads[i].dist);
+    }
+
+    trips = {
+        {1, "Rafiq Hasan", "01711-110001", "Yamaha FZ", 1, 14, "08:30", true},
+        {2, "Tanvir Ahmed", "01711-110002", "Pulsar 150", 5, 14, "08:45", true},
+        {3, "Naimur Rahman", "01711-110003", "Suzuki Gixxer", 12, 14, "09:00", true},
+        {4, "Sajib Mia", "01711-110004", "Honda Hornet", 14, 5, "14:00", true},
+        {5, "Nahid", "01790789674", "Yamha fz s", 1, 14, "10:30", false}
+    };
+
+    bookings = {
+        {1, 4, "Mehedi", 14, 10, "14:00", 4.3, 22, "Completed"},
+        {2, 5, "hridoy", 8, 14, "11:00", 4.2, 21, "Confirmed"}
+    };
+}
 
 int main() {
     loadData();
