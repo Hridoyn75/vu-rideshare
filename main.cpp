@@ -81,9 +81,69 @@ void showLocations() {
     cout << "---------------------------------------------\n";
 }
 
-double dijkstra(int, int, vector<int>&) { return -1.0; }
-bool isOnRoute(vector<int>, int, int) { return false; }
-void printRoute(vector<int>, double) {}
+double dijkstra(int src, int dest, vector<int>& path) {
+    path.clear();
+    double dist[MAX_LOC];
+    int parent[MAX_LOC];
+
+    for (int i = 0; i < MAX_LOC; i++) {
+        dist[i] = 1e9;
+        parent[i] = -1;
+    }
+
+    priority_queue<pair<double, int>, vector<pair<double, int>>, greater<pair<double, int>>> pq;
+    dist[src] = 0.0;
+    pq.push(make_pair(0.0, src));
+
+    while (!pq.empty()) {
+        double d = pq.top().first;
+        int u = pq.top().second;
+        pq.pop();
+
+        if (d > dist[u]) continue;
+        if (u == dest) break;
+
+        for (int i = 0; i < (int)graph[u].size(); i++) {
+            int v = graph[u][i].first;
+            double w = graph[u][i].second;
+
+            if (dist[u] + w < dist[v]) {
+                dist[v] = dist[u] + w;
+                parent[v] = u;
+                pq.push(make_pair(dist[v], v));
+            }
+        }
+    }
+
+    if (dist[dest] >= 1e9) return -1.0;
+
+    int curr = dest;
+    while (curr != -1) {
+        path.push_back(curr);
+        curr = parent[curr];
+    }
+    reverse(path.begin(), path.end());
+    return dist[dest];
+}
+
+bool isOnRoute(vector<int> bikerPath, int pickup, int dropoff) {
+    int pIndex = -1;
+    int dIndex = -1;
+
+    for (int i = 0; i < (int)bikerPath.size(); i++) {
+        if (bikerPath[i] == pickup && pIndex == -1) pIndex = i;
+        if (bikerPath[i] == dropoff) dIndex = i;
+    }
+    return (pIndex != -1 && dIndex != -1 && pIndex < dIndex);
+}
+
+void printRoute(vector<int> path, double dist) {
+    for (int i = 0; i < (int)path.size(); i++) {
+        cout << getLocationName(path[i]);
+        if (i + 1 < (int)path.size()) cout << " -> ";
+    }
+    cout << " (" << fixed << setprecision(1) << dist << " km)";
+}
 
 int readInt(string prompt) {
     int x;
