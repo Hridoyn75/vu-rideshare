@@ -85,11 +85,105 @@ double dijkstra(int, int, vector<int>&) { return -1.0; }
 bool isOnRoute(vector<int>, int, int) { return false; }
 void printRoute(vector<int>, double) {}
 
-int readInt(string) { return 0; }
-string readText(string) { return ""; }
-int toMinutes(string) { return -1; }
-string toTimeStr(int) { return "00:00"; }
-void iHaveABike() {}
+int readInt(string prompt) {
+    int x;
+    while (true) {
+        cout << prompt;
+        if (cin >> x) {
+            cin.ignore(1000, '\n');
+            return x;
+        }
+        cout << "Invalid number. Try again.\n";
+        cin.clear();
+        cin.ignore(1000, '\n');
+    }
+}
+
+string readText(string prompt) {
+    string s;
+    cout << prompt;
+    getline(cin, s);
+    return s;
+}
+
+int toMinutes(string t) {
+    if (t.size() != 5 || t[2] != ':') return -1;
+    int hh = stoi(t.substr(0, 2));
+    int mm = stoi(t.substr(3, 2));
+    if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return -1;
+    return hh * 60 + mm;
+}
+
+string toTimeStr(int mins) {
+    mins = mins % (24 * 60);
+    int hh = mins / 60;
+    int mm = mins % 60;
+    string h = (hh < 10 ? "0" : "") + to_string(hh);
+    string m = (mm < 10 ? "0" : "") + to_string(mm);
+    return h + ":" + m;
+}
+
+void iHaveABike() {
+    cout << "\n--- I HAVE A BIKE ---\n";
+    string name = readText("Enter Your Name: ");
+    string phone = readText("Enter Phone Number: ");
+    string bike = readText("Enter Bike Model: ");
+
+    cout << "\nDirection:\n";
+    cout << "1. Going TO Varendra University\n";
+    cout << "2. Leaving FROM Varendra University\n";
+    int dir = readInt("Choose (1 or 2): ");
+
+    showLocations();
+    int startId, destId;
+    if (dir == 1) {
+        startId = readInt("Enter Starting Location ID (not 14): ");
+        destId = VU_ID;
+    } else if (dir == 2) {
+        startId = VU_ID;
+        destId = readInt("Enter Destination Location ID (not 14): ");
+    } else {
+        cout << "Invalid choice.\n";
+        return;
+    }
+
+    if (!isValidLocation(startId) || !isValidLocation(destId) || startId == destId) {
+        cout << "Invalid location.\n";
+        return;
+    }
+
+    string time = readText("Enter Departure Time (HH:MM, e.g. 08:30): ");
+    int departMin = toMinutes(time);
+    if (departMin == -1) {
+        cout << "Invalid time format.\n";
+        return;
+    }
+
+    vector<int> path;
+    double dist = dijkstra(startId, destId, path);
+    if (dist < 0) {
+        cout << "No route found.\n";
+        return;
+    }
+
+    BikeTrip t;
+    t.id = trips.size() + 1;
+    t.bikerName = name;
+    t.phone = phone;
+    t.bikeModel = bike;
+    t.startId = startId;
+    t.destId = destId;
+    t.departTime = time;
+    t.available = true;
+    trips.push_back(t);
+
+    int mins = (int)round(dist * MINS_PER_KM);
+    cout << "\nBike Trip #" << t.id << " posted!\n";
+    cout << "Route: ";
+    printRoute(path, dist);
+    cout << "\nLeaves: " << time << " | Est. Arrival: " << toTimeStr(departMin + mins)
+         << " (" << mins << " mins)\n";
+}
 
 void iNeedARide() {}
 
